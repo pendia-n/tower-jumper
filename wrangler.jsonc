@@ -5,6 +5,8 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "tower-jumper",
+	"workers_dev": false,
+	"routes": [{ "pattern": "tower-jumper.balagan.live", "custom_domain": true }],
 	"compatibility_date": "2026-12-01",
 	"compatibility_flags": [
 		"nodejs_als"
@@ -12,6 +14,10 @@
 	"assets": {
 		"binding": "ASSETS"
 	},
+	"services": [
+		{ "binding": "BALAGAN", "service": "balagan" },
+		{ "binding": "BALAGAN_WALLET", "service": "balagan-game-wallet" }
+	],
 	"observability": {
 		"enabled": true
 	},
