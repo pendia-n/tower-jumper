@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 
-const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}-[0-9a-f]{12}$/i;
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 export async function POST({ request, locals, platform }) {
   if (!locals.balaganUser?.id) return json({ error: 'Sign in to enter an endless run.', signIn: '/auth/start?next=%2F' }, { status: 401 });

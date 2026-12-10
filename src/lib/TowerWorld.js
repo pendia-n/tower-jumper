@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { installParkour } from './parkour.js';
+import { installPaintedCity } from './paintedCity.js';
 
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
@@ -33,7 +35,7 @@ export class TowerWorld {
     this.seedWorld();
     this.seedPlayer();
     this.resize = this.resize.bind(this);
-    this.keyDown = e => { this.keys.add(e.code); if (e.code === 'Space') { e.preventDefault(); this.jump(); } };
+    this.keyDown = e => { this.keys.add(e.code); if (e.code === 'Space') { e.preventDefault(); this.jump(); } if(e.code==='KeyF'||e.code==='KeyJ')this.dash(); };
     this.keyUp = e => this.keys.delete(e.code);
     this.pointerMove = e => { if (e.buttons) this.steer((e.clientX / window.innerWidth - .5) * 2); };
     window.addEventListener('resize', this.resize);
@@ -149,3 +151,7 @@ export class TowerWorld {
   finish(result) { if (this.ended) return; this.ended = true; this.onEnd(result); }
   dispose() { cancelAnimationFrame(this.raf); window.removeEventListener('resize', this.resize); window.removeEventListener('keydown', this.keyDown); window.removeEventListener('keyup', this.keyUp); this.canvas.removeEventListener('pointermove', this.pointerMove); this.renderer.dispose(); }
 }
+
+installParkour(TowerWorld);
+
+installPaintedCity(TowerWorld);
