@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { installParkour } from './parkour.js';
 import { installPaintedCity } from './paintedCity.js';
+import { installVerifiedParkour } from './verified-parkour.js';
 
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
 export class TowerWorld {
-  constructor(canvas, { endless = false, onUpdate = () => {}, onEnd = () => {} } = {}) {
+  constructor(canvas, { endless = false, onUpdate = () => {}, onEnd = () => {}, onFrames = () => {} } = {}) {
     this.canvas = canvas;
     this.endless = endless;
     this.onUpdate = onUpdate;
     this.onEnd = onEnd;
+    this.onFrames=onFrames;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#8a9ca0');
     this.scene.fog = new THREE.Fog('#82969a', 65, 260);
@@ -155,3 +157,5 @@ export class TowerWorld {
 installParkour(TowerWorld);
 
 installPaintedCity(TowerWorld);
+
+installVerifiedParkour(TowerWorld);
