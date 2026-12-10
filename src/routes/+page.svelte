@@ -76,7 +76,7 @@
 <svelte:head><title>Tower Jumper — Balagan</title><meta name="description" content="A rooftop parkour climb above the clouds."/><link rel="icon" href="/tower.svg" type="image/svg+xml"/></svelte:head>
 
 <main class="app" lang={language}>
-  <header><a class="brand" href="https://balagan.live"><img src="/tower.svg" alt=""/><span>TOWER<br/>JUMPER</span></a><span class="edition">ROOFTOP ROUTES / NO. 01</span><div class="head-actions"><a class="hub-link" href="https://balagan.live/">← Balagan</a><a class="sign-in" href="/auth/start?next=%2F">{data.user ? 'SIGNED IN · '+data.user.username : 'BALAGAN SIGN IN ↗'}</a><button class="settings" onclick={() => settings = !settings}>{t.settings} <span>＋</span></button></div></header>
+  <header><a class="brand" href="https://balagan.live"><img src="/tower.svg" alt=""/><span>TOWER<br/>JUMPER</span></a><span class="edition">ROOFTOP ROUTES / NO. 01</span><div class="head-actions"><a class="hub-link" href="https://balagan.live/">← Balagan</a><a class="sign-in" href="/auth/start?next=%2F" data-sveltekit-reload data-sveltekit-preload-data="off" data-sveltekit-preload-code="off">{data.user ? 'SIGNED IN · '+data.user.username : 'BALAGAN SIGN IN ↗'}</a><button class="settings" onclick={() => settings = !settings}>{t.settings} <span>＋</span></button></div></header>
   <section class="stage">
     <canvas bind:this={canvas} aria-label="Three dimensional rooftop parkour course" onpointerdown={() => mode !== 'menu' && world?.jump()} onpointermove={e => { if(e.buttons)world?.steer((e.clientX-window.innerWidth/2)/window.innerWidth); }}></canvas>
     <div class="grain"></div>

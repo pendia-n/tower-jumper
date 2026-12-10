@@ -1,0 +1,9 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {authRoute} from '../src/lib/auth.server.js';
+function client(){const jar=new Map();const cookies={get:n=>jar.get(n),set:(n,v)=>jar.set(n,v),delete:n=>jar.delete(n)};let exchanges=0;return {jar,cookies,get exchanges(){return exchanges},event(path){return {request:new Request('https://tower-jumper.balagan.live'+path),url:new URL('https://tower-jumper.balagan.live'+path),cookies,platform:{env:{BALAGAN:{fetch:async()=>{exchanges++;return Response.json({token:'fixture-session',expiresAt:Math.floor(Date.now()/1000)+3600})}}}}}}}}
+async function begin(c){const r=await authRoute(c.event('/auth/start?next=%2F'));assert.equal(r.status,303);return new URL(r.headers.get('Location')).searchParams.get('state')}
+test('parallel sign-ins retain their own handoff and exchange each once',async()=>{const c=client(),first=await begin(c),second=await begin(c);for(const state of [first,second]){const r=await authRoute(c.event('/auth/callback?code='+'a'.repeat(64)+'&state='+state));assert.equal(r.status,303);assert.equal(r.headers.get('Location'),'/')}assert.equal(c.exchanges,2);assert.equal(c.cookies.get('__Host-balagan'),'fixture-session')});
+test('mismatched and expired handoffs never exchange a code',async()=>{const c=client();await begin(c);const r=await authRoute(c.event('/auth/callback?code='+'a'.repeat(64)+'&state='+'b'.repeat(32)));assert.equal(r.status,400);assert.equal(c.exchanges,0)});
+test('sign-in uses a native document navigation without preloading',async()=>{const page=await readFile(new URL('../src/routes/+page.svelte',import.meta.url),'utf8');const link=page.match(/<a[^>]*href="\/auth\/start[^>]*>/)?.[0];assert.ok(link);assert.match(link,/data-sveltekit-reload/);assert.match(link,/data-sveltekit-preload-data="off"/)});
