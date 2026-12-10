@@ -114,6 +114,14 @@ export class TowerWorld {
       const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.13, .52, 4, 8), dark); leg.position.set(side * .18, .64, 0); leg.castShadow = true; this.player.add(leg);
       const boot = new THREE.Mesh(new THREE.BoxGeometry(.3, .18, .48), new THREE.MeshStandardMaterial({ color: '#b68a60' })); boot.position.set(side * .18, .28, .12); this.player.add(boot);
     }
+    this.runnerArms = [];
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Group(); arm.position.set(side * .48, 2.0, 0);
+      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(.14, .35, 8, 16), coat); upper.position.y = -.22; arm.add(upper);
+      const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(.11, .33, 8, 16), coat); forearm.position.set(0, -.62, .06); arm.add(forearm);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), skin); hand.scale.set(.85, 1.15, .8); hand.position.set(0, -.87, .08); arm.add(hand);
+      arm.traverse(o => { if (o.isMesh) o.castShadow = true; }); this.player.add(arm); this.runnerArms.push(arm);
+    }
     this.player.position.set(0, .59, 18); this.grounded = true; this.scene.add(this.player);
     this.cameraTarget = new THREE.Vector3(0, 5, 20);
   }

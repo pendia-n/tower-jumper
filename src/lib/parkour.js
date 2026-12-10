@@ -32,7 +32,7 @@ export function installParkour(World) {
 			width = 8 + (index % 3),
 			depth = 9;
 		const x = index === 0 ? 0 : Math.sin(index * 0.85) * 4.5,
-			z = 18 - index * 10.5,
+			z = 18 - index * 13.5,
 			y = index === 0 ? 0 : Math.sin(index * 0.7) * 1.3;
 		const material = new T.MeshStandardMaterial({
 			map: this.inkMap || (this.inkMap = this.inkTexture()),

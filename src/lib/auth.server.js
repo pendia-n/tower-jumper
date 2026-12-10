@@ -27,27 +27,28 @@ export async function authRoute(event) {
     const challenge = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
     const query = new URLSearchParams({ game: GAME, challenge, state });
     const next = safePath(url.searchParams.get('next'));
-    return redirect(`${HUB}/api/authorize?${query}`, [
-      `${HANDOFF_COOKIE}=${encodeURIComponent(JSON.stringify({ verifier, state, next }))}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=900`
-    ]);
+    event.cookies.set(HANDOFF_COOKIE, JSON.stringify({ verifier, state, next }), { path: '/', secure: true, httpOnly: true, sameSite: 'lax', maxAge: 900 });
+    return redirect(`${HUB}/api/authorize?${query}`);
   }
   if (url.pathname !== '/auth/callback') return null;
   let pending;
   try { pending = JSON.parse(decodeURIComponent(cookie(request, HANDOFF_COOKIE) || 'null')); } catch { pending = null; }
   const code = url.searchParams.get('code');
-  if (!pending || !code || pending.state !== url.searchParams.get('state')) return new Response('Sign-in expired. Return to Tower Jumper and sign in again.', { status: 400 });
-  const result = await platform.env.BALAGAN.fetch(new Request(`${HUB}/api/exchange`, {
+  if (!pending || !code || pending.state !== url.searchParams.get('state')) return new Response('Sign-in handoff was not retained. Return to Tower Jumper and sign in again.', { status: 400 });
+  let result;
+  try {
+  result = await platform.env.BALAGAN.fetch(new Request(`${HUB}/api/exchange`, {
     method: 'POST', headers: { 'X-Balagan-Game': GAME, 'X-Balagan-Code': code, 'X-Balagan-Proof': pending.verifier }
   }));
-  if (!result.ok) return new Response('Sign-in expired. Return to Tower Jumper and sign in again.', { status: 401 });
-  const data = await result.json();
+  } catch { return new Response('Balagan sign-in is temporarily unavailable. Please return to the game and retry.', { status: 503, headers: { 'Cache-Control': 'no-store' } }); }
+  if (!result.ok) return new Response('Balagan could not exchange this sign-in. Return to Tower Jumper and sign in again.', { status: 401 });
+  const data = await result.json().catch(() => ({}));
   if (typeof data.token !== 'string' || !Number.isSafeInteger(data.expiresAt)) return new Response('Could not verify sign-in.', { status: 502 });
   const age = Math.max(0, Math.min(data.expiresAt - Math.floor(Date.now() / 1000), 77 * 86400));
   if (!age) return new Response('Sign-in expired.', { status: 401 });
-  return redirect(safePath(pending.next), [
-    `${HANDOFF_COOKIE}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`,
-    `${SESSION_COOKIE}=${data.token}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${age}`
-  ]);
+  event.cookies.delete(HANDOFF_COOKIE, { path: '/' });
+  event.cookies.set(SESSION_COOKIE, data.token, { path: '/', secure: true, httpOnly: true, sameSite: 'lax', maxAge: age });
+  return redirect(safePath(pending.next));
 }
 
 export async function findGameUser(event) {

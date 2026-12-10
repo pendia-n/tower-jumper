@@ -28,6 +28,7 @@ export function installVerifiedParkour(World){
   for(const q of this.platforms){q.userData.marker.rotation.y=this.elapsed;q.userData.marker.position.y=1.7+Math.sin(this.elapsed*2)*.12}
   if(Math.hypot(s.vx,s.vz)>.3)this.player.rotation.y=Math.atan2(-s.vx,-s.vz);
   this.cameraTarget.set(s.x*.8,s.y+4.4,s.z+10);this.camera.position.lerp(this.cameraTarget,1-Math.exp(-dt*9));this.camera.lookAt(s.x,s.y+1.4,s.z-5);
+  for (const [i,arm] of (this.runnerArms || []).entries()) arm.rotation.x=s.grounded?Math.sin(this.elapsed*11+i*Math.PI)*Math.min(.7,Math.hypot(s.vx,s.vz)*.06):-.9;
   this.onUpdate({level:this.level,distance:this.distance,cleared:this.cleared});this.renderer.render(this.scene,this.camera);
   if(s.ended||!this.endless&&s.cleared>=8){if(this.controlFrames.length){this.onFrames?.(this.controlFrames);this.controlFrames=[]}this.finish(s.ended?'fall':'destination')}
  };
