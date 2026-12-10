@@ -1,3 +1,4 @@
+import {installTraversalWorld} from './traversal-world.js';
 import * as THREE from 'three';
 import { installParkour } from './parkour.js';
 import { installPaintedCity } from './paintedCity.js';
@@ -20,11 +21,10 @@ export class TowerWorld {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
-    this.clock = new THREE.Clock();
     this.platforms = [];
     this.keys = new Set();
     this.player = new THREE.Group();
@@ -111,7 +111,7 @@ export class TowerWorld {
     const head = new THREE.Mesh(new THREE.SphereGeometry(.31, 16, 12), skin); head.position.y = 2.48; head.castShadow = true; this.player.add(head);
     const hood = new THREE.Mesh(new THREE.SphereGeometry(.34, 16, 12, 0, Math.PI * 2, 0, Math.PI * .56), dark); hood.position.y = 2.56; this.player.add(hood);
     for (let side of [-1, 1]) {
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.13, .52, 4, 8), dark); leg.position.set(side * .18, .64, 0); leg.castShadow = true; this.player.add(leg);
+      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(.13, .52, 4, 8), dark); leg.position.set(side * .18, .64, 0); leg.castShadow = true; leg.name='runner-leg';this.player.add(leg);
       const boot = new THREE.Mesh(new THREE.BoxGeometry(.3, .18, .48), new THREE.MeshStandardMaterial({ color: '#b68a60' })); boot.position.set(side * .18, .28, .12); this.player.add(boot);
     }
     this.runnerArms = [];
@@ -166,4 +166,5 @@ installParkour(TowerWorld);
 
 installPaintedCity(TowerWorld);
 
+installTraversalWorld(TowerWorld)
 installVerifiedParkour(TowerWorld);

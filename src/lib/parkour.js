@@ -29,11 +29,11 @@ export function installParkour(World) {
 
 	p.addPlatform = function (index) {
 		const group = new T.Group(),
-			width = 8 + (index % 3),
-			depth = 9;
-		const x = index === 0 ? 0 : Math.sin(index * 0.85) * 4.5,
-			z = 18 - index * 13.5,
-			y = index === 0 ? 0 : Math.sin(index * 0.7) * 1.3;
+			width = 20,
+			depth = 20;
+		const x = index === 0 ? 0 : Math.sin(index * 0.85) * 9,
+			z = 18 - index * 76,
+			y = index === 0 ? 0 : Math.sin(index * 0.7) * 4;
 		const material = new T.MeshStandardMaterial({
 			map: this.inkMap || (this.inkMap = this.inkTexture()),
 			color: ['#c9b9a2', '#b9ac9c', '#c7b6ac', '#a3b2b1'][index % 4],
