@@ -39,7 +39,7 @@ export function installPaintedCity(World) {
 			ink = new T.MeshBasicMaterial({ color: '#565863', side: T.DoubleSide });
 		for (const side of [-1, 1])
 			for (let i = 0; i < 36; i++) {
-				const x = side * (15 + (i % 5) * 8),
+				const x = side * (40 + (i % 5) * 8),
 					z = 30 - i * 8,
 					h = 12 + ((i * 7) % 21),
 					w = 4 + (i % 3) * 1.3;

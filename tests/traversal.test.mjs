@@ -1,7 +1,135 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';
-import {newRun,advance,platformAt,crossingAt,routeSurfaces} from '../src/lib/tower-rules.mjs';
-test('towers have at least fifty metres of clear separation',()=>{for(let i=0;i<100;i++){const a=platformAt(i),b=platformAt(i+1);assert.ok(Math.abs(a.z-b.z)-20>=50)}});
-test('rendered roof lip accepts player overlap',()=>{const s=newRun();s.x=10.1;s.y=.2;s.vy=-2;s.grounded=false;for(let i=0;i<4;i++)advance(s,0);assert.ok(s.grounded);assert.ok(!s.ended)});
-for(const i of [0,2,3,4])test('crossing '+crossingAt(i).type+' reaches next roof without teleporting',()=>{const s=newRun(),c=crossingAt(i);Object.assign(s,{cleared:i,x:c.start.x,y:c.start.y,z:c.start.z});let last={...s},maxStep=0;for(let t=0;t<3000&&s.cleared===i&&!s.ended;t++){advance(s,4|512);maxStep=Math.max(maxStep,Math.hypot(s.x-last.x,s.y-last.y,s.z-last.z));last={...s}}assert.equal(s.cleared,i+1);assert.ok(maxStep<2);assert.ok(s.grounded)});
-test('ladder climb waits for forward input',()=>{const s=newRun();s.traversal={type:'ladder',phase:'climb',progress:1};s.y=-7;advance(s,0);assert.equal(s.y,-7);advance(s,4);assert.ok(s.y>-7)});
-test('short stepping route is traversable using repeated real jumps',()=>{const s=newRun(),c=crossingAt(1);Object.assign(s,{cleared:1,x:c.start.x,y:c.start.y,z:c.start.z,vz:-8.2});for(let i=0;i<4000&&!s.ended&&s.cleared===1;i++){let b=4|32;const support=[platformAt(1),...routeSurfaces(1)].find(p=>Math.abs(s.z-p.z)<=p.depth/2+.24&&Math.abs(s.y-p.y-.15)<.1);if(s.grounded&&support&&s.z<support.z-support.depth/2+1)b|=128;const targetX=c.start.x+(c.end.x-c.start.x)*Math.max(0,Math.min(1,(c.start.z-s.z)/(c.start.z-c.end.z)));if(s.x<targetX-.15)b|=2;else if(s.x>targetX+.15)b|=1;advance(s,b)}assert.equal(s.cleared,2);assert.ok(!s.ended)});
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { newRun, advance, platformAt, crossingAt, routeSurfaces } from '../src/lib/tower-rules.mjs';
+test('towers have at least fifty metres of clear separation', () => {
+	for (let i = 0; i < 100; i++) {
+		const a = platformAt(i),
+			b = platformAt(i + 1);
+		assert.ok(Math.abs(a.z - b.z) - 20 >= 50);
+	}
+});
+test('rendered roof lip accepts player overlap', () => {
+	const s = newRun();
+	s.x = 10.1;
+	s.y = 0.2;
+	s.vy = -2;
+	s.grounded = false;
+	for (let i = 0; i < 4; i++) advance(s, 0);
+	assert.ok(s.grounded);
+	assert.ok(!s.ended);
+});
+for (const i of [2, 3, 4])
+	test('crossing ' + crossingAt(i).type + ' reaches next roof without teleporting', () => {
+		const s = newRun(),
+			c = crossingAt(i);
+		Object.assign(s, { cleared: i, x: c.start.x, y: c.start.y, z: c.start.z });
+		let last = { ...s },
+			maxStep = 0;
+		for (let t = 0; t < 3000 && s.cleared === i && !s.ended; t++) {
+			advance(s, 4 | 512);
+			maxStep = Math.max(maxStep, Math.hypot(s.x - last.x, s.y - last.y, s.z - last.z));
+			last = { ...s };
+		}
+		assert.equal(s.cleared, i + 1);
+		assert.ok(maxStep < 2);
+		assert.ok(s.grounded);
+	});
+test('ladder climb waits for forward input', () => {
+	const s = newRun();
+	s.traversal = { type: 'ladder', phase: 'climb', progress: 1 };
+	s.y = -7;
+	advance(s, 0);
+	assert.equal(s.y, -7);
+	advance(s, 4);
+	assert.ok(s.y > -7);
+});
+test('short stepping route is traversable using repeated real jumps', () => {
+	const s = newRun(),
+		c = crossingAt(1);
+	Object.assign(s, { cleared: 1, x: c.start.x, y: c.start.y, z: c.start.z, vz: -8.2 });
+	for (let i = 0; i < 4000 && !s.ended && s.cleared === 1; i++) {
+		let b = 4 | 32;
+		const support = [platformAt(1), ...routeSurfaces(1)].find(
+			(p) => Math.abs(s.z - p.z) <= p.depth / 2 + 0.24 && Math.abs(s.y - p.y - 0.15) < 0.1
+		);
+		if (s.grounded && support && s.z < support.z - support.depth / 2 + 1) b |= 128;
+		const targetX =
+			c.start.x +
+			(c.end.x - c.start.x) * Math.max(0, Math.min(1, (c.start.z - s.z) / (c.start.z - c.end.z)));
+		if (s.x < targetX - 0.15) b |= 2;
+		else if (s.x > targetX + 0.15) b |= 1;
+		advance(s, b);
+	}
+	assert.equal(s.cleared, 2);
+	assert.ok(!s.ended);
+});
+
+test('bridge requires real jumps across separate planks, then exterior stair climb', () => {
+	const s = newRun(),
+		c = crossingAt(0);
+	Object.assign(s, { x: c.start.x, y: c.start.y, z: c.start.z, vz: -8.2 });
+	let jumps = 0,
+		last = { ...s },
+		maxStep = 0,
+		climbed = false;
+	for (let i = 0; i < 5000 && !s.ended && s.cleared === 0; i++) {
+		let bits = 4 | 32;
+		const support = [platformAt(0), ...routeSurfaces(0)].find(
+			(p) => Math.abs(s.z - p.z) <= p.depth / 2 + 0.24 && Math.abs(s.y - p.y - 0.15) < 0.1
+		);
+		if (s.grounded && support && s.z < support.z - support.depth / 2 + 0.8) {
+			bits |= 128;
+			jumps++;
+		}
+		const t = Math.max(0, Math.min(1, (c.start.z - s.z) / (c.start.z - c.end.z))),
+			x = c.start.x + (c.end.x - c.start.x) * t;
+		if (!s.traversal) {
+			if (s.x < x - 0.12) bits |= 2;
+			else if (s.x > x + 0.12) bits |= 1;
+		}
+		advance(s, bits);
+		climbed ||= s.traversal?.phase === 'climb';
+		maxStep = Math.max(maxStep, Math.hypot(s.x - last.x, s.y - last.y, s.z - last.z));
+		last = { ...s };
+	}
+	assert.equal(s.cleared, 1);
+	assert.ok(jumps > 3);
+	assert.ok(climbed);
+	assert.ok(maxStep < 0.8, 'no traversal teleport: ' + maxStep);
+	assert.ok(!s.ended);
+});
+test('triple jump requires separate presses, fourth jump is rejected', () => {
+	const s = newRun();
+	for (let i = 1; i <= 3; i++) {
+		advance(s, 128 | 32);
+		assert.equal(s.jumps, i);
+		advance(s, 32);
+	}
+	const vy = s.vy;
+	advance(s, 128 | 32);
+	assert.equal(s.jumps, 3);
+	assert.ok(s.vy < vy);
+	const held = newRun();
+	for (let i = 0; i < 12; i++) advance(held, 128 | 32);
+	assert.equal(held.jumps, 1);
+});
+test('solid destination facade blocks forward entry below roof height', () => {
+	const p = platformAt(1),
+		s = newRun();
+	Object.assign(s, { x: p.x, z: p.z + 10.5, y: p.y - 5, vy: 0, vz: -10, grounded: false });
+	for (let i = 0; i < 20; i++) advance(s, 4);
+	assert.ok(s.z >= p.z + 10.35);
+	assert.ok(!s.ended);
+});
+test('bridge plates have genuine unsupported gaps and no automatic crossing', () => {
+	const plates = routeSurfaces(0);
+	for (let i = 1; i < 23; i++)
+		assert.ok(
+			Math.abs(plates[i].z - plates[i - 1].z) > (plates[i].depth + plates[i - 1].depth) / 2
+		);
+	const s = newRun(),
+		c = crossingAt(0);
+	Object.assign(s, { x: c.start.x, y: c.start.y, z: c.start.z });
+	advance(s, 4 | 512);
+	assert.equal(s.traversal, null);
+});
