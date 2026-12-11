@@ -55,7 +55,7 @@ export function installTraversalWorld(World) {
 		} else if (c.type === 'ladder') {
 			end.copy(local(bridgeEnd(c)));
 			// Flat wooden plates, spaced apart; ropes sag between their support posts.
-			const plates = routeSurfaces(index);
+			const plates = routeSurfaces(index).filter((p) => !p.stair);
 			for (const [j, plate] of plates.entries()) {
 				const plank = box(
 					plate.width,
@@ -69,7 +69,7 @@ export function installTraversalWorld(World) {
 				plank.rotation.z = Math.sin(j * 2.7) * 0.015;
 				for (const side of [-1, 1]) {
 					const pin = new T.Mesh(new T.SphereGeometry(0.045, 6, 4), ink);
-					pin.position.set(side * 1.12, 0.1, 0);
+					pin.position.set(side * 0.6, 0.1, 0);
 					plank.add(pin);
 				}
 			}
@@ -94,11 +94,11 @@ export function installTraversalWorld(World) {
 			}
 			// A separate stair flight hugs the destination facade, above the final bridge plate.
 			const rise = c.b.y + 0.15 - bridgeEnd(c).y,
-				steps = Math.ceil(rise / 0.3);
+				steps = Math.ceil(rise / 0.25);
 			let last = null;
 			for (let j = 0; j <= steps; j++) {
 				const at = local(stairAt(c, bridgeEnd(c).y + (j * rise) / steps));
-				box(1.7, 0.14, 1.3, at.x, at.y - 0.1, at.z, wood);
+				box(1.05, 0.14, 0.9, at.x, at.y - 0.1, at.z, wood);
 				const rail = at.clone().add(new T.Vector3(0, 1, 0.65));
 				rod(at.clone().add(new T.Vector3(0, 0, 0.65)), rail, 0.045, ink);
 				if (last) rod(last, rail, 0.055, ink);

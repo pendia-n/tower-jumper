@@ -1,6 +1,6 @@
 # Tower traversal upgrade
 
-The suspended bridge uses 24 individual flat wooden plates with open gaps and a final landing. The plates use the same positions and dimensions for rendering and deterministic collision. Cross by jumping between plates; holding interact does not carry the avatar over the bridge. At the destination, approach a separate zigzag flight of exterior stairs, then hold forward to climb and mantle onto the roof.
+The suspended bridge uses 14 narrow, staggered flat wooden plates with open gaps and a final landing. The plates use the same positions and dimensions for rendering and deterministic collision. Cross by jumping between plates; holding interact does not carry the avatar over the bridge. At the destination, approach a separate zigzag flight of exterior stairs, then steer along narrow zigzag wall stairs. These are physical treads with open edges, not an automatic climb. Holding forward alone runs off the stairs; each bridge gap is over 2.5 metres.
 
 Each airborne sequence permits three separate jump presses. Holding Space does not spend extra jumps. Real roof/plank landings restore the three jumps. Solid facades block side entry; roof-edge overlap and ledge catches remain forgiving. Rooftop turrets block horizontal passage, and background skyline towers sit outside the authored route corridor.
 

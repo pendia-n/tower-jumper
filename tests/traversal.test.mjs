@@ -64,39 +64,65 @@ test('short stepping route is traversable using repeated real jumps', () => {
 	assert.ok(!s.ended);
 });
 
-test('bridge requires real jumps across separate planks, then exterior stair climb', () => {
+test('wide bridge gaps and manual zigzag stairs remain physically traversable', () => {
 	const s = newRun(),
-		c = crossingAt(0);
-	Object.assign(s, { x: c.start.x, y: c.start.y, z: c.start.z, vz: -8.2 });
-	let jumps = 0,
-		last = { ...s },
+		c = crossingAt(0),
+		route = routeSurfaces(0);
+	Object.assign(s, { x: c.start.x, y: c.start.y, z: c.start.z });
+	let index = 0,
+		steps = 0,
+		jumps = 0,
 		maxStep = 0,
-		climbed = false;
-	for (let i = 0; i < 5000 && !s.ended && s.cleared === 0; i++) {
-		let bits = 4 | 32;
-		const support = [platformAt(0), ...routeSurfaces(0)].find(
-			(p) => Math.abs(s.z - p.z) <= p.depth / 2 + 0.24 && Math.abs(s.y - p.y - 0.15) < 0.1
-		);
-		if (s.grounded && support && s.z < support.z - support.depth / 2 + 0.8) {
+		last = { ...s };
+	for (let i = 0; i < 15000 && !s.ended && s.cleared === 0; i++) {
+		let goal = route[index] || { ...platformAt(1), z: platformAt(1).z + 8 };
+		if (
+			s.grounded &&
+			Math.abs(s.x - goal.x) < goal.width / 2 + 0.05 &&
+			Math.abs(s.z - goal.z) < goal.depth / 2 + 0.05 &&
+			(goal.stair ? s.y >= goal.y + 0.05 : Math.abs(s.y - goal.y - 0.15) < 0.1)
+		) {
+			if (goal.stair) steps++;
+			index++;
+			goal = route[index] || { ...platformAt(1), z: platformAt(1).z + 8 };
+		}
+		const dx = goal.x - s.x - s.vx * 0.12,
+			dz = goal.z - s.z - s.vz * 0.12;
+		let bits = 32;
+		if (dx > 0.12) bits |= 2;
+		else if (dx < -0.12) bits |= 1;
+		if (dz < -0.12) bits |= 4;
+		else if (dz > 0.12) bits |= 8;
+		if (s.grounded && !goal.stair && Math.hypot(goal.x - s.x, goal.z - s.z) > 1) {
 			bits |= 128;
 			jumps++;
 		}
-		const t = Math.max(0, Math.min(1, (c.start.z - s.z) / (c.start.z - c.end.z))),
-			x = c.start.x + (c.end.x - c.start.x) * t;
-		if (!s.traversal) {
-			if (s.x < x - 0.12) bits |= 2;
-			else if (s.x > x + 0.12) bits |= 1;
-		}
 		advance(s, bits);
-		climbed ||= s.traversal?.phase === 'climb';
+		assert.ok(!s.traversal || s.traversal.type === 'ledge');
 		maxStep = Math.max(maxStep, Math.hypot(s.x - last.x, s.y - last.y, s.z - last.z));
 		last = { ...s };
 	}
 	assert.equal(s.cleared, 1);
-	assert.ok(jumps > 3);
-	assert.ok(climbed);
-	assert.ok(maxStep < 0.8, 'no traversal teleport: ' + maxStep);
+	assert.ok(jumps >= 14);
+	assert.ok(steps > 30);
+	assert.ok(maxStep < 0.8);
 	assert.ok(!s.ended);
+});
+test('walking straight without jumping falls through visibly wide bridge gaps', () => {
+	const s = newRun(),
+		c = crossingAt(0);
+	Object.assign(s, { x: c.start.x, y: c.start.y, z: c.start.z });
+	for (let i = 0; i < 1800 && !s.ended; i++) advance(s, 4 | 512);
+	assert.ok(s.ended);
+	const plates = routeSurfaces(0)
+		.filter((p) => !p.stair)
+		.slice(0, 14);
+	for (let i = 1; i < plates.length; i++) {
+		assert.ok(
+			Math.abs(plates[i].z - plates[i - 1].z) - (plates[i].depth + plates[i - 1].depth) / 2 > 2.5
+		);
+		assert.ok(plates[i].width < 2);
+	}
 });
 test('triple jump requires separate presses, fourth jump is rejected', () => {
 	const s = newRun();
@@ -122,8 +148,10 @@ test('solid destination facade blocks forward entry below roof height', () => {
 	assert.ok(!s.ended);
 });
 test('bridge plates have genuine unsupported gaps and no automatic crossing', () => {
-	const plates = routeSurfaces(0);
-	for (let i = 1; i < 23; i++)
+	const plates = routeSurfaces(0)
+		.filter((p) => !p.stair)
+		.slice(0, 14);
+	for (let i = 1; i < plates.length; i++)
 		assert.ok(
 			Math.abs(plates[i].z - plates[i - 1].z) > (plates[i].depth + plates[i - 1].depth) / 2
 		);
