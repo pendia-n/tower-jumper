@@ -16,3 +16,16 @@ test('built Svelte responses deliver both handoff and session cookies',async()=>
  assert.ok(response.headers.getSetCookie().some(value=>value.startsWith('__Host-balagan=fixture-session;')),'The real callback response must deliver the session Set-Cookie header');
  assert.equal(exchanges,1);
 });
+test('built authentication and signed-in page survive an unavailable service binding',async t=>{
+ const unavailable={...options,platform:{env:{BALAGAN:{fetch:async()=>{throw new Error('fixture transport failure')}}}}};
+ t.mock.method(globalThis,'fetch',async request=>{assert.equal(new URL(request.url).origin,'https://balagan.live');assert.equal(request.headers.get('X-Balagan-Game'),'tower-jumper');return new URL(request.url).pathname==='/api/exchange'?Response.json({token:'fixture-session',expiresAt:Math.floor(Date.now()/1000)+3600}):Response.json({id:'fixture-user-id',username:'fixture-user'})});
+ const start=await server.respond(new Request('https://tower-jumper.balagan.live/auth/start'),unavailable);
+ const state=new URL(start.headers.get('Location')).searchParams.get('state');
+ const cookie=start.headers.getSetCookie().map(value=>value.split(';')[0]).join('; ');
+ const callback=await server.respond(new Request('https://tower-jumper.balagan.live/auth/callback?code='+'a'.repeat(64)+'&state='+state,{headers:{Cookie:cookie}}),unavailable);
+ assert.equal(callback.status,303);
+ const session=callback.headers.getSetCookie().find(value=>value.startsWith('__Host-balagan=fixture-session;'));
+ assert.ok(session);
+ const page=await server.respond(new Request('https://tower-jumper.balagan.live/',{headers:{Cookie:session.split(';')[0]}}),unavailable);
+ assert.equal(page.status,200);assert.match(await page.text(),/SIGNED IN · fixture-user/);
+});

@@ -18,8 +18,23 @@ const redirect = (location, cookies = []) => {
   return new Response(null, { status: 303, headers });
 };
 
+async function balaganFetch(event, path, init = {}) {
+  const headers = new Headers(init.headers);
+  headers.set('X-Balagan-Game', GAME);
+  headers.set('User-Agent', event.request.headers.get('User-Agent') || 'TowerJumper/1.0');
+  const request = new Request(`${HUB}${path}`, { ...init, headers });
+  // Use the identical public HTTPS endpoint only if the service transport throws.
+  // Authentication rejections are returned unchanged; they are never retried.
+  const fallback = request.clone();
+  const binding = event.platform?.env?.BALAGAN;
+  if (binding) {
+    try { return await binding.fetch(request); } catch { /* use HTTPS below */ }
+  }
+  return fetch(new Request(fallback, { signal: AbortSignal.timeout(15000) }));
+}
+
 export async function authRoute(event) {
-  const { request, platform } = event;
+  const { request } = event;
   const url = event.url || new URL(request.url);
   if (request.method !== 'GET') return null;
   if (url.pathname === '/auth/start') {
@@ -41,9 +56,9 @@ export async function authRoute(event) {
   if (!pending || !/^[a-f0-9]{64}$/.test(code || '') || pending.state !== state || !/^[a-f0-9]{64}$/.test(pending.verifier || '')) return new Response('Sign-in handoff was not retained. Return to Tower Jumper and sign in again.', { status: 400 });
   let result;
   try {
-  result = await platform.env.BALAGAN.fetch(new Request(`${HUB}/api/exchange`, {
+  result = await balaganFetch(event, '/api/exchange', {
     method: 'POST', headers: { 'X-Balagan-Game': GAME, 'X-Balagan-Code': code, 'X-Balagan-Proof': pending.verifier }
-  }));
+  });
   } catch { return new Response('Balagan sign-in is temporarily unavailable. Please return to the game and retry.', { status: 503, headers: { 'Cache-Control': 'no-store' } }); }
   if (!result.ok) return new Response('Balagan could not exchange this sign-in. Return to Tower Jumper and sign in again.', { status: 401 });
   const data = await result.json().catch(() => ({}));
@@ -58,10 +73,10 @@ export async function authRoute(event) {
 
 export async function findGameUser(event) {
   const token = event.cookies.get(SESSION_COOKIE);
-  if (!token || !event.platform?.env?.BALAGAN) return null;
-  const response = await event.platform.env.BALAGAN.fetch(new Request(`${HUB}/api/session`, {
+  if (!token) return null;
+  const response = await balaganFetch(event, '/api/session', {
     headers: { 'X-Balagan-Game': GAME, Authorization: `Bearer ${token}` }
-  }));
+  });
   if (response.status === 401) return null;
   if (!response.ok) throw new Error('Balagan could not confirm the session.');
   return response.json();
