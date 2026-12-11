@@ -69,25 +69,25 @@ export function installTraversalWorld(World) {
 				plank.rotation.z = Math.sin(j * 2.7) * 0.015;
 				for (const side of [-1, 1]) {
 					const pin = new T.Mesh(new T.SphereGeometry(0.045, 6, 4), ink);
-					pin.position.set(side * 0.6, 0.1, 0);
+					pin.position.set(side * (plate.width / 2 - 0.2), 0.1, 0);
 					plank.add(pin);
 				}
 			}
 			for (const side of [-1, 1]) {
-				let last = a.clone().add(new T.Vector3(side * 1.7, 1.3, 0));
+				let last = a.clone().add(new T.Vector3(side * 3.6, 1.3, 0));
 				for (let j = 1; j <= 50; j++) {
 					const t = j / 50,
 						at = a
 							.clone()
 							.lerp(end, t)
-							.add(new T.Vector3(side * 1.7, 1.3 - Math.sin(Math.PI * t) * 0.55, 0));
+							.add(new T.Vector3(side * 3.6, 1.3 - Math.sin(Math.PI * t) * 0.55, 0));
 					rod(last, at, 0.045, ink);
 					last = at;
 				}
 				for (const point of [a, end])
 					rod(
-						point.clone().add(new T.Vector3(side * 1.7, -0.2, 0)),
-						point.clone().add(new T.Vector3(side * 1.7, 1.5, 0)),
+						point.clone().add(new T.Vector3(side * 3.6, -0.2, 0)),
+						point.clone().add(new T.Vector3(side * 3.6, 1.5, 0)),
 						0.11,
 						wood
 					);

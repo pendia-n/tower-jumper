@@ -103,7 +103,7 @@ test('wide bridge gaps and manual zigzag stairs remain physically traversable', 
 		last = { ...s };
 	}
 	assert.equal(s.cleared, 1);
-	assert.ok(jumps >= 14);
+	assert.ok(jumps >= 8);
 	assert.ok(steps > 30);
 	assert.ok(maxStep < 0.8);
 	assert.ok(!s.ended);
@@ -116,12 +116,12 @@ test('walking straight without jumping falls through visibly wide bridge gaps', 
 	assert.ok(s.ended);
 	const plates = routeSurfaces(0)
 		.filter((p) => !p.stair)
-		.slice(0, 14);
+		.slice(0, 8);
 	for (let i = 1; i < plates.length; i++) {
 		assert.ok(
 			Math.abs(plates[i].z - plates[i - 1].z) - (plates[i].depth + plates[i - 1].depth) / 2 > 2.5
 		);
-		assert.ok(plates[i].width < 2);
+		assert.ok(plates[i].width >= 3.3 && plates[i].width <= 6.6);
 	}
 });
 test('triple jump requires separate presses, fourth jump is rejected', () => {
@@ -150,7 +150,7 @@ test('solid destination facade blocks forward entry below roof height', () => {
 test('bridge plates have genuine unsupported gaps and no automatic crossing', () => {
 	const plates = routeSurfaces(0)
 		.filter((p) => !p.stair)
-		.slice(0, 14);
+		.slice(0, 8);
 	for (let i = 1; i < plates.length; i++)
 		assert.ok(
 			Math.abs(plates[i].z - plates[i - 1].z) > (plates[i].depth + plates[i - 1].depth) / 2
@@ -160,4 +160,25 @@ test('bridge plates have genuine unsupported gaps and no automatic crossing', ()
 	Object.assign(s, { x: c.start.x, y: c.start.y, z: c.start.z });
 	advance(s, 4 | 512);
 	assert.equal(s.traversal, null);
+});
+
+test('each bridge has deterministic varied 2x–4x plank dimensions', () => {
+	for (const index of [0, 5, 10, 15]) {
+		const plates = routeSurfaces(index)
+			.filter((p) => !p.stair)
+			.slice(0, 8);
+		assert.equal(new Set(plates.map((p) => p.width)).size, 8);
+		assert.equal(Math.min(...plates.map((p) => p.width)), 3.3);
+		assert.equal(Math.max(...plates.map((p) => p.width)), 6.6);
+		for (const p of plates) {
+			assert.ok(p.depth >= 1.7 && p.depth <= 3.4);
+			assert.ok(Math.abs(p.width / 1.65 - p.depth / 0.85) < 1e-8);
+		}
+		assert.deepEqual(
+			plates,
+			routeSurfaces(index)
+				.filter((p) => !p.stair)
+				.slice(0, 8)
+		);
+	}
 });
